@@ -53,13 +53,18 @@ function pwned( page ) {
 /**
  * A download whose every rendered field is an attack.
  *
- * @return {Object} Keys 'id' and 'name'.
+ * Surfaces showing only the name assert on `label`: from WordPress 7.2 kses
+ * drops a script element's contents along with its tags.
+ *
+ * @return {Object} Keys 'id', 'name' and 'label'.
  */
 function createHostileDownload() {
-	const name = `${ uniqueName( 'Hostile' ) } ${ SCRIPT_PAYLOAD }`;
+	const label = uniqueName( 'Hostile' );
+	const name = `${ label } ${ SCRIPT_PAYLOAD }`;
 
 	return {
 		name,
+		label,
 		id: seedDownloads( {
 			hostile: {
 				name,
@@ -131,13 +136,13 @@ test.describe( 'Stored markup stays inert', () => {
 		await page.goto( post.link );
 
 		expect( await pwned( page ) ).toBe( false );
-		await expect( listing( page ) ).toContainText( 'window.__pwned' );
+		await expect( listing( page ) ).toContainText( hostile.label );
 		await expect( listing( page ).locator( 'img[onerror]' ) ).toHaveCount( 0 );
 		await expect( listing( page ).locator( 'script' ) ).toHaveCount( 0 );
 	} );
 
 	test( 'the widget renders a hostile row as text', async ( { page, requestUtils } ) => {
-		createHostileDownload();
+		const hostile = createHostileDownload();
 
 		// A page with nothing on it but its own title, on purpose. The sidebar is
 		// site-wide, so hanging this off the downloads page would put the listing
@@ -168,7 +173,7 @@ test.describe( 'Stored markup stays inert', () => {
 		const widget = page.locator( 'ul.wp-downloadmanager' ).first();
 
 		expect( await pwned( page ) ).toBe( false );
-		await expect( widget ).toContainText( 'window.__pwned' );
+		await expect( widget ).toContainText( hostile.label );
 		await expect( widget.locator( 'img[onerror]' ) ).toHaveCount( 0 );
 
 		wpEval(
@@ -181,12 +186,12 @@ test.describe( 'Stored markup stays inert', () => {
 	} );
 
 	test( 'the admin list renders a hostile row as text', async ( { page } ) => {
-		createHostileDownload();
+		const hostile = createHostileDownload();
 
 		await page.goto( LIST_URL );
 
 		expect( await pwned( page ) ).toBe( false );
-		await expect( page.locator( '.wp-list-table' ) ).toContainText( 'window.__pwned' );
+		await expect( page.locator( '.wp-list-table' ) ).toContainText( hostile.label );
 		await expect( page.locator( '.wp-list-table img[onerror]' ) ).toHaveCount( 0 );
 		await expect( page.locator( '.wp-list-table script' ) ).toHaveCount( 0 );
 	} );
