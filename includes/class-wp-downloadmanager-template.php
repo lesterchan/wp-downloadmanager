@@ -65,7 +65,7 @@ class WP_DownloadManager_Template {
 		return array(
 			/* translators: the %WORD% tokens are the plugin's own template variables, not printf placeholders, and must be left as they are. */
 			'header'             => '<p>' . __( 'There are <strong>%TOTAL_FILES_COUNT% files</strong>, weighing <strong>%TOTAL_SIZE%</strong> with <strong>%TOTAL_HITS% hits</strong> in <strong>%FILE_CATEGORY_NAME%</strong>.</p><p>Displaying <strong>%RECORD_START%</strong> to <strong>%RECORD_END%</strong> of <strong>%TOTAL_FILES_COUNT%</strong> files.', 'wp-downloadmanager' ) . '</p>',
-			'footer'             => '<form action="%DOWNLOAD_PAGE_URL%" method="get"><p><input type="hidden" name="dl_cat" value="%CATEGORY_ID%" /><input type="text" name="dl_search" value="%FILE_SEARCH_WORD%" />&nbsp;&nbsp;&nbsp;<input type="submit" value="' . __( 'Search', 'wp-downloadmanager' ) . '" /></p></form>',
+			'footer'             => '<form action="%DOWNLOAD_PAGE_URL%" method="get"><p><input name="dl_cat" type="hidden" value="%CATEGORY_ID%"><input name="dl_search" type="text" value="%FILE_SEARCH_WORD%">&nbsp;&nbsp;&nbsp;<input type="submit" value="' . __( 'Search', 'wp-downloadmanager' ) . '"></p></form>',
 			'pagingheader'       => '',
 			'pagingfooter'       => '',
 			'none'               => '<p class="wp-downloadmanager-none">' . __( 'No Files Found.', 'wp-downloadmanager' ) . '</p>',
@@ -73,17 +73,17 @@ class WP_DownloadManager_Template {
 			'category_header'    => '<h2 id="downloadcat-%CATEGORY_ID%"><a href="%CATEGORY_URL%" title="' . __( 'View all downloads in %FILE_CATEGORY_NAME%', 'wp-downloadmanager' ) . '">%FILE_CATEGORY_NAME%</a></h2>',
 			'category_footer'    => '',
 			'listing'            => array(
-				'<p>' . $img . '&nbsp;&nbsp;<strong><a href="%FILE_DOWNLOAD_URL%">%FILE_NAME%</a></strong><br /><strong>&raquo; %FILE_SIZE% - %FILE_HITS% ' . __( 'hits', 'wp-downloadmanager' ) . ' - %FILE_DATE%</strong><br />%FILE_DESCRIPTION%</p>',
-				'<p>' . $img . '&nbsp;&nbsp;<strong>%FILE_NAME%</strong><br /><strong>&raquo; %FILE_SIZE% - %FILE_HITS% ' . __( 'hits', 'wp-downloadmanager' ) . ' - %FILE_DATE%</strong><br />' . $denied . '<br />%FILE_DESCRIPTION%</p>',
+				'<p>' . $img . '&nbsp;&nbsp;<strong><a href="%FILE_DOWNLOAD_URL%">%FILE_NAME%</a></strong><br><strong>&raquo; %FILE_SIZE% - %FILE_HITS% ' . __( 'hits', 'wp-downloadmanager' ) . ' - %FILE_DATE%</strong><br>%FILE_DESCRIPTION%</p>',
+				'<p>' . $img . '&nbsp;&nbsp;<strong>%FILE_NAME%</strong><br><strong>&raquo; %FILE_SIZE% - %FILE_HITS% ' . __( 'hits', 'wp-downloadmanager' ) . ' - %FILE_DATE%</strong><br>' . $denied . '<br>%FILE_DESCRIPTION%</p>',
 			),
 			'embedded'           => array(
 				'<p>' . $img . '&nbsp;&nbsp;<strong><a href="%FILE_DOWNLOAD_URL%">%FILE_NAME%</a></strong> (%FILE_SIZE%' . __( ',', 'wp-downloadmanager' ) . ' %FILE_HITS% ' . __( 'hits', 'wp-downloadmanager' ) . ')</p>',
-				'<p>' . $img . '&nbsp;&nbsp;<strong>%FILE_NAME%</strong> (%FILE_SIZE%' . __( ',', 'wp-downloadmanager' ) . ' %FILE_HITS% ' . __( 'hits', 'wp-downloadmanager' ) . ')<br />' . $denied . '</p>',
+				'<p>' . $img . '&nbsp;&nbsp;<strong>%FILE_NAME%</strong> (%FILE_SIZE%' . __( ',', 'wp-downloadmanager' ) . ' %FILE_HITS% ' . __( 'hits', 'wp-downloadmanager' ) . ')<br>' . $denied . '</p>',
 			),
 			'download_page_link' => '<p><a href="%DOWNLOAD_PAGE_URL%" title="' . __( 'Downloads Page', 'wp-downloadmanager' ) . '">' . __( 'Downloads Page', 'wp-downloadmanager' ) . '</a></p>',
 			'most'               => array(
 				'<li><a href="%FILE_DOWNLOAD_URL%">%FILE_NAME%</a> (%FILE_SIZE%' . __( ',', 'wp-downloadmanager' ) . ' %FILE_HITS% ' . __( 'hits', 'wp-downloadmanager' ) . ')</li>',
-				'<li>%FILE_NAME% (%FILE_SIZE%' . __( ',', 'wp-downloadmanager' ) . ' %FILE_HITS% ' . __( 'hits', 'wp-downloadmanager' ) . ')<br />' . $denied . '</li>',
+				'<li>%FILE_NAME% (%FILE_SIZE%' . __( ',', 'wp-downloadmanager' ) . ' %FILE_HITS% ' . __( 'hits', 'wp-downloadmanager' ) . ')<br>' . $denied . '</li>',
 			),
 		);
 	}

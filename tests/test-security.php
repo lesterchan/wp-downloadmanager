@@ -244,6 +244,9 @@ class WP_DownloadManager_Security_Test extends WP_DownloadManager_TestCase {
 	 * check already has. Sanitising on the way in is the assumption under test,
 	 * not a step to reproduce (STANDARDS.md 7.2.4).
 	 *
+	 * Surfaces that show only the name assert on "Hostile": from WordPress 7.2
+	 * kses drops a script element's contents along with its tags.
+	 *
 	 * @return int Inserted file_id.
 	 */
 	protected function insert_hostile_file() {
@@ -356,7 +359,7 @@ class WP_DownloadManager_Security_Test extends WP_DownloadManager_TestCase {
 		$html = do_shortcode( '[download id="' . $file_id . '"]' );
 
 		$this->assert_nothing_can_run( $html, 'the [download] shortcode' );
-		$this->assertStringContainsString( 'window.pwned', $html, 'In the shortcode too.' );
+		$this->assertStringContainsString( 'Hostile', $html, 'In the shortcode too.' );
 	}
 
 	public function test_a_hostile_row_is_inert_in_the_stats_lists() {
@@ -369,7 +372,7 @@ class WP_DownloadManager_Security_Test extends WP_DownloadManager_TestCase {
 			$html = call_user_func( array( 'WP_DownloadManager_Display', $tag ), 10, 0, false );
 
 			$this->assert_nothing_can_run( $html, $tag . '() returning its markup' );
-			$this->assertStringContainsString( 'window.pwned', $html, 'The hostile row is rendered at all, or the inertness assertions below are vacuous.' );
+			$this->assertStringContainsString( 'Hostile', $html, 'The hostile row is rendered at all, or the inertness assertions below are vacuous.' );
 		}
 	}
 
@@ -397,7 +400,7 @@ class WP_DownloadManager_Security_Test extends WP_DownloadManager_TestCase {
 		$html = ob_get_clean();
 
 		$this->assert_nothing_can_run( $html, 'the widget' );
-		$this->assertStringContainsString( 'window.pwned', $html, 'And in the widget.' );
+		$this->assertStringContainsString( 'Hostile', $html, 'And in the widget.' );
 	}
 
 	public function test_markup_a_site_owner_is_allowed_to_use_still_renders() {

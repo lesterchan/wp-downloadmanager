@@ -3,8 +3,8 @@ Contributors: GamerZ
 Donate link: https://lesterchan.net/site/donation/  
 Tags: download, downloads, file, files, manager  
 Requires at least: 6.8  
-Tested up to: 7.1  
-Stable tag: 2.0.2  
+Tested up to: 7.2  
+Stable tag: 2.0.3  
 Requires PHP: 8.2  
 License: GPLv2 or later  
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -171,6 +171,9 @@ wrapper and leave `%FILE_ICON%` on its own.
 6. The Download block in the editor, with the file it embeds previewed and the sidebar choosing which files, which categories and what each row shows
 
 ## Changelog
+### 2.0.3
+* FIXED: A visitor who was not logged in could run a shortcode on a page holding the Downloads Page block, by searching for it with `?dl_search=`, whenever a file's name or description held the same text. WordPress runs shortcodes over a block's output, including inside the search box's value, and that value was escaped in a way that kept the square brackets. Brackets in the downloads page are now encoded, so they show as text and nothing in them runs
+
 ### 2.0.2
 * FIXED: Updating to 2.0.1 could reset your download path to `wp-content`, and every file then answered "File does not exist" — the listing still showed them, the links still pointed at them, and none of them downloaded. The update re-checks your settings, and the check that keeps the download path inside `wp-content` resolved one end of the comparison and not the other, so a path that had never left it read as an escape on any host where the site's directory is reached through a symlink — `/home2` standing in for `/home` on a lot of shared hosting, or a release directory for the live one. It also ran with nobody watching: an automatic background update reset the path and the notice explaining why went nowhere. Both ends are resolved now, and a path that is already the one in use stands whatever it is — the check applies to a path being moved somewhere new. If your path was reset, set it back under Downloads -> Settings and it will hold
 * FIXED: Manage Downloads lost its ID column in 2.0.0, which left the Edit link's URL as the only place on that screen to find the number `[download id="…"]` needs. The column is back, and sorts

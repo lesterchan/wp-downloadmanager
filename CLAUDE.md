@@ -151,6 +151,10 @@ locally and loses the exception.
   `wp_downloadmanager_file_extension_images_path` is gone and
   `wp_downloadmanager_file_extension_image` receives a **family** name (`archive`)
   rather than `zip.gif`.
+* **`downloads_page()` encodes every square bracket in what it returns.**
+  WordPress runs `do_shortcode()` over a dynamic block's output after
+  `do_blocks()`, quoted attributes included, and `esc_attr()` keeps brackets,
+  so `?dl_search=[...]` ran in the search box's `value` whenever a file matched.
 * **`downloads_page` → `wp_downloadmanager_page` and `download_embedded` →
   `wp_downloadmanager_embedded`**, no shims; they fail silently.
 * `format_filesize()` used to be a global here and wp-serverinfo defined one too

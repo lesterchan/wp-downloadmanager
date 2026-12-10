@@ -481,4 +481,59 @@ class WP_DownloadManager_Blocks_Test extends WP_DownloadManager_TestCase {
 
 		$this->assertStringContainsString( 'The Manual', $rendered, 'The saved block renders the listing.' );
 	}
+
+	// --- shortcodes in the listing's output ------------------------------
+
+	/**
+	 * A shortcode searched for is shown as text in the search box, not run.
+	 *
+	 * Core runs do_shortcode() after do_blocks(), including inside quoted
+	 * attributes, and esc_attr() keeps brackets. The search box is drawn only
+	 * when a file matches, so the fixture holds the literal text.
+	 *
+	 * @return void
+	 */
+	public function test_a_shortcode_in_the_search_word_is_not_run() {
+		add_shortcode(
+			'wp_dlm_sentinel',
+			static function () {
+				return 'SENTINEL-RAN';
+			}
+		);
+		$this->insert_file( array( 'file_des' => 'mentions [wp_dlm_sentinel] literally' ) );
+		$_GET['dl_search'] = '[wp_dlm_sentinel]';
+
+		$rendered = apply_filters( 'the_content', '<!-- wp:wp-downloadmanager/page-download /-->' );
+		unset( $_GET['dl_search'] );
+
+		$this->assertStringNotContainsString( 'SENTINEL-RAN', $rendered, 'The shortcode did not run.' );
+		$this->assertStringContainsString( 'value="&#91;wp_dlm_sentinel&#93;"', $rendered, 'The search box shows what was searched for.' );
+	}
+
+	/**
+	 * The encoded brackets do not split the two entry points apart.
+	 *
+	 * @return void
+	 */
+	public function test_the_listing_block_and_shortcode_agree_on_a_bracketed_search() {
+		$this->insert_file( array( 'file_name' => 'Bracket [gallery] File' ) );
+		$_GET['dl_search'] = '[gallery]';
+
+		$block     = $this->fresh(
+			function () {
+				return WP_DownloadManager_Blocks::render_page_download( array() );
+			}
+		);
+		$shortcode = $this->fresh(
+			function () {
+				return do_shortcode( '[page_download]' );
+			}
+		);
+		unset( $_GET['dl_search'] );
+
+		// do_shortcode() turns &#91; back into [ once it has run, which is safe
+		// there because nothing parses the result again.
+		$this->assertStringNotContainsString( '[gallery]', $block, 'No raw bracket survives.' );
+		$this->assertSame( $shortcode, unescape_invalid_shortcodes( $block ), 'The two entry points agree.' );
+	}
 }
