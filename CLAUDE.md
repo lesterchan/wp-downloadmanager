@@ -7,8 +7,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 A download library: files (local or remote URL) with categories, per-file
 permission levels, hit counting, a listing page, an RSS feed, two widgets, a
 `[download]` shortcode and a TinyMCE button. One top-level menu — Manage
-Downloads, Add File, Settings (Settings / Templates tabs). At ~6,100 lines of
-`includes/` it is a large plugin, and most of that is the listing templates.
+Downloads, Add File, Settings (Settings / Templates tabs). Most of `includes/` is
+the listing templates.
 
 ## Data
 
@@ -164,146 +164,18 @@ locally and loses the exception.
 * The theme stylesheet override is `wp-downloadmanager.css`, and
   `download-search-highlight` is now `wp-downloadmanager-highlight`.
 
-## The blocks
+## Checks
 
-`wp-downloadmanager/download` and `wp-downloadmanager/page-download`, registered
-by `WP_DownloadManager_Blocks` from the metadata `bin/build` compiles out of
-`src/` into `build/`. **`build/` is generated and gitignored**, so a checkout
-that has never been built registers no blocks; `bin/test.sh` and
-`bin/test-e2e.sh` build first.
+`bin/test.sh` runs PHPUnit, `bin/test-multisite.sh` the network pass, `bin/test-e2e.sh`
+the Playwright suite and `composer analyse` PHPStan at level 8. CI runs them all. A
+failure is never cleared by regenerating `phpstan-baseline.neon`.
 
-**Three shortcodes, two blocks, and that is not an oversight.**
-`[page_download]` and `[page_downloads]` are both registered to
-`page_shortcode()`, which takes `$atts` and never the tag, so it cannot tell
-which invoked it: identical output, identical single `category` attribute. The
-singular is canonical -- it is what this README documents and what the tests
-call the listing -- and the plural is an alias that **stays registered and
-supported** while getting no block of its own.
+## More detail
 
-**The blocks wrap the shortcodes and never replace them**, and both entry points
-meet at `WP_DownloadManager_Display::render_download()` and `downloads_page()`.
-**Neither calls the other**; the block does not run `do_shortcode()`.
+Each file below loads by itself when Claude Code opens a file it covers. Anyone else
+should read the matching one before changing that part.
 
-**`render_download()` exists because the shortcode compared a string to an
-integer.** `download_shortcode()` tested `0 !== $id`, strictly, against integer
-zero -- but `shortcode_atts()` returns what was typed, so a shortcode's `"0"`
-took a branch a block's `0` did not. It was invisible while the resulting query
-matched no rows, and diverged for real once combined: `[download id="0"
-category="3"]` rendered nothing where the equivalent block rendered category 3.
-The extracted renderer trims both to strings and treats `''` and `'0'` alike.
-
-**`id` and `category` are strings on the block, not numbers.**
-`[download id="1,2,3"]` is a documented feature, and a numeric attribute would
-make the block say less than the shortcode it wraps.
-
-**The icon sprite defeats naive identical-markup tests.** `icon()` emits the
-whole SVG sprite with the *first* icon of a request and nothing afterwards, so
-two renders in one PHP process are never byte-identical. `reset_sprite()` is
-what the block tests call between renders; without it every "the two agree" test
-fails on a difference that is not one.
-
-## WP-CLI
-
-`wp downloadmanager list|get|stats|reset-hits|delete`, registered as the bare
-noun rather than the plugin slug. There is no REST namespace: the plugin
-registers no `admin-ajax.php` action, so there is no client a route would be an
-improvement for.
-
-**Everything goes through `WP_DownloadManager_Download`, and that class exists
-for a reason.** The listing query was inside the list table's `prepare_items()`,
-beside the per-page preference and the paging it also has to work out; the
-library totals were inside a method that echoed a table around them; the delete
-was a protected method on the admin class. A second caller could only have
-copied all three, and a copied delete is one more chance to forget that a local
-file may be unlinked and a remote one never can be.
-
-**`delete --delete-file` takes the file off the server**, which is the checkbox
-the Delete File screen offers, and is why both destructive subcommands go
-through `WP_CLI::confirm()` and a script has to pass `--yes`. It is a no-op for
-a file stored as a remote URL: gluing a URL onto the end of the downloads
-directory names nothing anybody meant to delete, and the screen does not offer
-the checkbox for one either. Pinned from both sides in `test-cli.php`.
-
-**`reset-hits` touches the counter and nothing else.** The Edit File screen
-resets it as one column of a whole-row save and stamps `file_updated_date` on
-the way through; that is a fact about saving that form rather than about the
-counter, and a listing sorted by "last updated" should not reshuffle because
-somebody cleared a tally.
-
-**Nothing adds or edits a download.** Add File and Edit File offer four sources
-and two of them are a browser handing over a multipart body, so a command can
-only half implement the choice. A test asserts no `create` or `update`
-subcommand exists, which makes growing one a decision rather than a gap somebody
-fills.
-
-**`list` and `stats` include the files marked Hidden**, because they report the
-library's own inventory rather than what a visitor can see, and the Downloads
-screen makes the same choice. The `file_permission != -2` rule above belongs to
-the front-end queries.
-
-## Migrations, and why they are tested through a browser
-
-`maybe_upgrade()` hangs off `init` (priority 5) as well as activation, because
-activation hooks do not fire on a plugin update — the usual reason a migration
-never runs at all. It costs a current site nothing: `is_behind()` reads one
-autoloaded row and compares two strings, so there is no query and the lock below
-is never reached. What it does change is that the migration can now run on a
-front-end request rather than only an admin one, which is why **the upgrade
-takes a lock before it does anything** — two visitors arriving together would
-otherwise both migrate, and both add their own 1 to every `file_category`. The
-lock is an `add_option()` row, because the unique key on `option_name` is the
-only atomic thing available on a site with no persistent object cache;
-`wp_cache_add()` succeeds in every request on such a site and would protect
-nothing. An abandoned lock times out rather than stranding the site.
-
-`tests/e2e/upgrade.spec.js` drives that path, and three things about it are
-worth knowing before changing either side:
-
-* **The legacy row wins over an existing current row.** The migration seeds from
-  `all()` and lays the old rows over it, because the old rows are what the site
-  was actually running on. The opposite reading is equally plausible from the
-  code, so the test asserts both halves: a dedicated `download_*` row wins, and
-  a setting no legacy row names survives untouched.
-* **Read the row raw when the question is "was it written".** `all()` merges
-  over the defaults, so it cannot tell a written row from an absent one — which
-  is the state a migration that read, deleted and never wrote leaves behind.
-  Seed the *shipped* defaults for the same reason.
-* **The migration runs on `init` (priority 5) and `register_setting()` on
-  `admin_init`**, so the migration runs before `register_setting()` touches the
-  row. That order used to be load-bearing twice
-  over, and neither dependency was asserted anywhere. `save()` now adds the row
-  outright when a bare `get_option()` says it is absent, so an install whose
-  migrated settings equal the defaults no longer writes nothing while its old
-  rows are deleted anyway; and `sanitize_categories()` now accepts the stored
-  array as well as the textarea's string, so the sanitize pass core runs on every
-  `add_option()`/`update_option()` no longer collapses the category list to one
-  blank entry. Both are pinned by tests that write through the door with
-  `register_setting()` already in place.
-
-## Tests
-
-`test-admin-writes.php` and `test-security.php` are the ones to read first —
-between them they cover the Add/Edit write paths and the permission gate.
-`test-wpstats.php` pins the shared-row hazard above (commit `e498907`).
-
-`bin/test.sh` runs PHPUnit, `bin/test-multisite.sh` the network pass, and
-`bin/test-e2e.sh` the Playwright suite. **Run them rather than trusting a note
-about their last result** — CI is the authority, and this file cannot be.
-
-**Static analysis.** `composer analyse` runs PHPStan at level 8 over the main
-file, `uninstall.php` and `includes/`, and CI fails on anything it reports.
-`phpstan-baseline.neon` holds the errors that already existed when the analysis
-was switched on — a new one fails the build, and a fixed one leaves a stale
-entry that PHPStan names and that gets deleted rather than regenerated around.
-Regenerating the whole baseline to make a run green is the one thing the file
-exists to prevent. `phpstan-stubs/constants.stub` declares only the constants
-the main file computes with a function call, which PHPStan will not call to
-find out; never a literal it already defines, because that is a second copy of
-the version string.
-
-Two things the e2e suite has already been caught on. It once asserted the active
-tab read "General" — renaming a tab is never only the label. And a scalar legacy
-row reads back from `wp_options` as a **string**: `update_option(
-'download_method', 2 )` comes back as `"2"`, while the rows that were arrays
-keep their types. Every reader casts, so it has never mattered in the plugin;
-a test asserting the integer is asserting something untrue of every install.
+| Working on | Read |
+|---|---|
+| Tests, PHPStan, the upgrade routine, option rows | `.claude/rules/testing.md` |
+| The blocks, `wp downloadmanager` | `.claude/rules/blocks-cli.md` |
