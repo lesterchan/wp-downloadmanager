@@ -121,10 +121,9 @@ class WP_DownloadManager_Command extends WP_CLI_Command {
 			)
 		);
 
-		if ( empty( $files ) ) {
-			// An empty result is not an error, so this stays on the success
-			// channel: a library with nothing in it, or a search that matched
-			// nothing, is the answer to a reasonable question.
+		if ( 'table' === $format && empty( $files ) ) {
+			// An empty library, or a search matching nothing, is not an error.
+			// Other formats print their own empty output, for scripts.
 			WP_CLI::success( __( 'No files found.', 'wp-downloadmanager' ) );
 
 			return;
