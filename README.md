@@ -4,7 +4,7 @@ Donate link: https://lesterchan.net/site/donation/
 Tags: download, downloads, file, files, manager  
 Requires at least: 6.8  
 Tested up to: 7.2  
-Stable tag: 2.0.3  
+Stable tag: 2.0.4  
 Requires PHP: 8.2  
 License: GPLv2 or later  
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -171,6 +171,9 @@ wrapper and leave `%FILE_ICON%` on its own.
 6. The Download block in the editor, with the file it embeds previewed and the sidebar choosing which files, which categories and what each row shows
 
 ## Changelog
+### 2.0.4
+* FIXED: `wp downloadmanager list` answered "No files found." in every `--format` when there was nothing to list, so a script asking for JSON or a count got a sentence. JSON is now `[]`, a count is `0`, and CSV is its header row. The table still says it in words. Props trailwww-cell
+
 ### 2.0.3
 * FIXED: A visitor who was not logged in could run a shortcode on a page holding the Downloads Page block, by searching for it with `?dl_search=`, whenever a file's name or description held the same text. WordPress runs shortcodes over a block's output, including inside the search box's value, and that value was escaped in a way that kept the square brackets. Brackets in the downloads page are now encoded, so they show as text and nothing in them runs
 
